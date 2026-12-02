@@ -1,28 +1,39 @@
 package it.unicam.cs.asdl2526.tutorato.collections.sets.hash;
 
-import java.util.*;
+import java.util.AbstractSet;
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 
 /**
  * Una classe che implementa un insieme (set) utilizzando una tabella di hash con probing lineare
  * per la risoluzione delle collisioni.
+ * Gli elementi null non sono ammessi. L'ordine di iterazione non è garantito.
+ * I metodi addAll, containsAll, equals, hashCode e toArray sono ereditati da AbstractSet.
  * @param <E> il tipo degli elementi contenuti nell'insieme
  */
-public class HashSetLinearProbing<E> implements Set<E> {
+public class HashSetLinearProbing<E> extends AbstractSet<E> {
 
     private Node<E>[] table;
     private int size;
+    private int modCount;
 
-    private static final double LOAD_FACTOR_THREASHOLD = 0.5;
+    private static final double LOAD_FACTOR_THRESHOLD = 0.5;
     private static final int INITIAL_CAPACITY = 16;
 
     public HashSetLinearProbing() {
         this(INITIAL_CAPACITY);
     }
 
+    /**
+     * Crea un insieme vuoto con la capacità indicata.
+     * @throws IllegalArgumentException se la capacità non è positiva
+     */
     public HashSetLinearProbing(int capacity) {
-        // TODO: inizializzare la tabella con capacity
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("La capacità deve essere positiva.");
+        }
         table = newArray(capacity);
-        size = 0;
     }
 
     /**
@@ -32,13 +43,14 @@ public class HashSetLinearProbing<E> implements Set<E> {
      * @param elem l'elemento di cui calcolare l'hash
      * @return l'indice della tabella di hash corrispondente all'elemento
      */
-    private int hash(E elem) {
+    private int hash(Object elem) {
         // TODO: implementare hash
         return 0;
     }
 
     /**
-     * Raddoppia la capacità dell'insieme
+     * Raddoppia la capacità della tabella e ricalcola la posizione degli elementi attivi.
+     * Le celle DELETED vengono scartate e la dimensione logica rimane invariata.
      */
     private void resize() {
         // TODO: implementare resize
@@ -47,25 +59,25 @@ public class HashSetLinearProbing<E> implements Set<E> {
     /**
      * Aggiunge un elemento all'insieme se non è già presente.
      * Durante l'aggiunta si utilizza il metodo di risoluzione delle collisioni.
-     * L'insieme quindi effettua inserimenti in O(1) ammortizzato.
-     * @param e un elemento da aggiungere all'insieme, che non è null o già presente.
+     * Con hash ben distribuiti e fattore di carico limitato, il costo atteso ammortizzato è O(1).
+     * @param e un elemento diverso da null
      * @return {@code true} se l'elemento è stato aggiunto, {@code false} se era già presente.
      */
     @Override
     public boolean add(E e) {
-        // TODO: implementare linear probing
+        // TODO: cerca eventuali duplicati prima di riutilizzare una cella DELETED; ridimensiona se necessario
         return false;
     }
 
     @Override
     public boolean contains(Object o) {
-        // TODO: implementare probing
+        // TODO: cerca l'elemento usando probe
         return false;
     }
 
     @Override
     public boolean remove(Object o) {
-        // TODO: marcare DELETED
+        // TODO: usa probe e, se trovi l'elemento, marca la cella DELETED
         return false;
     }
 
@@ -81,7 +93,7 @@ public class HashSetLinearProbing<E> implements Set<E> {
 
     @Override
     public void clear() {
-        // TODO: ripristinare tabella e size
+        // TODO: ripristina capacità iniziale e size, aggiornando modCount
     }
 
     @Override
@@ -99,16 +111,41 @@ public class HashSetLinearProbing<E> implements Set<E> {
     private Node<E>[] newArray(int capacity) {
         return (Node<E>[]) new Node[capacity];
     }
-    // Metodi non richiesti dagli esercizi → unsupported (compila)
-    @Override public boolean addAll(Collection<? extends E> c) { throw new UnsupportedOperationException(); }
-    @Override public boolean containsAll(Collection<?> c) { throw new UnsupportedOperationException(); }
-    @Override public boolean removeAll(Collection<?> c) { throw new UnsupportedOperationException(); }
-    @Override public boolean retainAll(Collection<?> c) { throw new UnsupportedOperationException(); }
-    @Override public Object[] toArray() { throw new UnsupportedOperationException(); }
-    @Override public <T> T[] toArray(T[] a) { throw new UnsupportedOperationException(); }
+    /**
+     * Restituisce l'indice dell'elemento attivo, oppure -1 se è assente.
+     * Prosegue attraverso DELETED e si ferma su una cella mai occupata o dopo un giro completo.
+     */
+    private int probe(Object element) {
+        // TODO: implementare la ricerca con probing lineare
+        return -1;
+    }
+
+    @Override
+    public boolean removeAll(Collection<?> elements) {
+        if (elements == this) {
+            if (isEmpty()) {
+                return false;
+            }
+            clear();
+            return true;
+        }
+
+        boolean changed = false;
+        for (Object element : elements) {
+            changed |= remove(element);
+        }
+        return changed;
+    }
+
+    // Operazione facoltativa, fuori dall'esercizio.
+    @Override
+    public boolean retainAll(Collection<?> elements) {
+        throw new UnsupportedOperationException();
+    }
 
     /**
      * Iteratore per l'insieme basato su tabella di hash con probing lineare.
+     * Conserva la versione della tabella alla creazione e visita solo gli elementi attivi.
      */
     protected class HashSetIterator implements Iterator<E> {
         /**
@@ -117,6 +154,7 @@ public class HashSetLinearProbing<E> implements Set<E> {
          */
         @Override
         public boolean hasNext() {
+            // TODO: verifica modCount e avanza fino alla prossima cella attiva
             return false;
         }
 
@@ -124,10 +162,11 @@ public class HashSetLinearProbing<E> implements Set<E> {
          * Restituisce il prossimo elemento dell'iteratore.
          * @return il prossimo elemento dell'iteratore
          * @throws NoSuchElementException se non ci sono più elementi da iterare.
-         * @throws IllegalStateException se sono avvenute modidiche alla collezione dopo la creazione dell'iteratore.
+         * @throws IllegalStateException se sono avvenute modifiche alla collezione dopo la creazione dell'iteratore.
          */
         @Override
         public E next() {
+            // TODO: controlla le eccezioni, poi restituisci l'elemento e avanza
             return null;
         }
     }

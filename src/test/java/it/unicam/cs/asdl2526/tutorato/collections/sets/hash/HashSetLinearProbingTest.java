@@ -3,6 +3,7 @@ package it.unicam.cs.asdl2526.tutorato.collections.sets.hash;
 import it.unicam.cs.asdl2526.tutorato.collections.sets.SetTest;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -114,6 +115,74 @@ public class HashSetLinearProbingTest extends SetTest {
         assertTrue(set.remove(b));
 
         assertTrue(set.add(new BadHash(99)));
+    }
+
+    @Test
+    public void testDuplicateAfterDeletedSlot() {
+        Set<Integer> set = new HashSetLinearProbing<>(8);
+        assertTrue(set.add(1));
+        assertTrue(set.add(9));
+        assertTrue(set.remove(1));
+
+        assertTrue(set.contains(9));
+        assertFalse(set.add(9));
+        assertEquals(1, set.size());
+        assertTrue(set.remove(9));
+        assertFalse(set.contains(9));
+    }
+
+    @Test
+    public void testMinimumHashCode() {
+        Set<Integer> set = new HashSetLinearProbing<>(5);
+        assertTrue(set.add(Integer.MIN_VALUE));
+        assertTrue(set.contains(Integer.MIN_VALUE));
+        assertTrue(set.remove(Integer.MIN_VALUE));
+    }
+
+    @Test
+    public void testInvalidCapacity() {
+        assertThrows(IllegalArgumentException.class, () -> new HashSetLinearProbing<>(0));
+        assertThrows(IllegalArgumentException.class, () -> new HashSetLinearProbing<>(-1));
+    }
+
+    @Test
+    public void testBulkMethodsReportChanges() {
+        Set<Integer> set = new HashSetLinearProbing<>();
+        assertFalse(set.addAll(Collections.emptyList()));
+        assertTrue(set.addAll(Arrays.asList(1, 2)));
+        assertFalse(set.addAll(Arrays.asList(1, 2)));
+        assertTrue(set.contains(1));
+        assertTrue(set.contains(2));
+        assertTrue(set.removeAll(set));
+        assertTrue(set.isEmpty());
+        assertFalse(set.removeAll(set));
+    }
+
+    @Test
+    public void testEqualSetsHaveEqualHashCodes() {
+        Set<Integer> set = new HashSetLinearProbing<>(8);
+        Set<Integer> standard = new HashSet<>(Arrays.asList(9, 1));
+        set.add(1);
+        set.add(9);
+
+        assertEquals(standard, set);
+        assertEquals(set, standard);
+        assertEquals(standard.hashCode(), set.hashCode());
+    }
+
+    @Test
+    public void testWrapAroundAfterDeletion() {
+        Set<Integer> set = new HashSetLinearProbing<>(8);
+        set.add(7);
+        set.add(15);
+        set.add(23);
+        assertTrue(set.remove(7));
+
+        assertTrue(set.contains(15));
+        assertTrue(set.contains(23));
+        assertTrue(set.add(31));
+        assertFalse(set.add(15));
+        assertEquals(3, set.size());
     }
 
     @Test
