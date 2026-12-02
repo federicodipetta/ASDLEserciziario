@@ -44,8 +44,7 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
      * @return l'indice della tabella di hash corrispondente all'elemento
      */
     private int hash(Object elem) {
-        // TODO: implementare hash
-        return 0;
+        return Math.floorMod(elem.hashCode(), table.length);
     }
 
     /**
@@ -53,7 +52,17 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
      * Le celle DELETED vengono scartate e la dimensione logica rimane invariata.
      */
     private void resize() {
-        // TODO: implementare resize
+        Node<E>[] oldTable = table;
+        table = newArray(oldTable.length * 2);
+        for (Node<E> node : oldTable) {
+            if (node != null && !node.isDeleted) {
+                int index = hash(node.getValue());
+                while (table[index] != null) {
+                    index = nextIndex(index);
+                }
+                table[index] = node;
+            }
+        }
     }
 
     /**
@@ -65,20 +74,50 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
      */
     @Override
     public boolean add(E e) {
-        // TODO: cerca eventuali duplicati prima di riutilizzare una cella DELETED; ridimensiona se necessario
-        return false;
+        int start = hash(e);
+        int index = start;
+        int firstDeleted = -1;
+        do {
+            Node<E> node = table[index];
+            if (node == null) {
+                break;
+            }
+            if (node.isDeleted) {
+                if (firstDeleted == -1) {
+                    firstDeleted = index;
+                }
+            } else if (e.equals(node.getValue())) {
+                return false;
+            }
+            index = nextIndex(index);
+        } while (index != start);
+
+        // Dopo un giro completo la soglia garantisce almeno una cella DELETED.
+        int insertionIndex = firstDeleted == -1 ? index : firstDeleted;
+        table[insertionIndex] = new Node<>(e);
+        size++;
+        modCount++;
+        if ((double) size / table.length > LOAD_FACTOR_THRESHOLD) {
+            resize();
+        }
+        return true;
     }
 
     @Override
     public boolean contains(Object o) {
-        // TODO: cerca l'elemento usando probe
-        return false;
+        return probe(o) != -1;
     }
 
     @Override
     public boolean remove(Object o) {
-        // TODO: usa probe e, se trovi l'elemento, marca la cella DELETED
-        return false;
+        int index = probe(o);
+        if (index == -1) {
+            return false;
+        }
+        table[index].markDeleted();
+        size--;
+        modCount++;
+        return true;
     }
 
     @Override
@@ -93,7 +132,9 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
 
     @Override
     public void clear() {
-        // TODO: ripristina capacità iniziale e size, aggiornando modCount
+        table = newArray(INITIAL_CAPACITY);
+        size = 0;
+        modCount++;
     }
 
     @Override
@@ -116,8 +157,23 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
      * Prosegue attraverso DELETED e si ferma su una cella mai occupata o dopo un giro completo.
      */
     private int probe(Object element) {
-        // TODO: implementare la ricerca con probing lineare
+        int start = hash(element);
+        int index = start;
+        do {
+            Node<E> node = table[index];
+            if (node == null) {
+                return -1;
+            }
+            if (!node.isDeleted && element.equals(node.getValue())) {
+                return index;
+            }
+            index = nextIndex(index);
+        } while (index != start);
         return -1;
+    }
+
+    private int nextIndex(int index) {
+        return (index + 1) % table.length;
     }
 
     @Override
@@ -148,13 +204,25 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
      * Conserva la versione della tabella alla creazione e visita solo gli elementi attivi.
      */
     protected class HashSetIterator implements Iterator<E> {
+        private final int expectedModCount = modCount;
+        private int cursor;
+
         /**
          * Controlla se ci sono altri elementi nell'iteratore.
          * @return {@code true} se ci sono altri elementi, {@code false} altrimenti oppure se sono state fatte modifiche
          */
         @Override
         public boolean hasNext() {
-            // TODO: verifica modCount e avanza fino alla prossima cella attiva
+            if (expectedModCount != modCount) {
+                return false;
+            }
+            while (cursor < table.length) {
+                Node<E> node = table[cursor];
+                if (node != null && !node.isDeleted) {
+                    return true;
+                }
+                cursor++;
+            }
             return false;
         }
 
@@ -166,8 +234,13 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
          */
         @Override
         public E next() {
-            // TODO: controlla le eccezioni, poi restituisci l'elemento e avanza
-            return null;
+            if (expectedModCount != modCount) {
+                throw new IllegalStateException("La collezione è stata modificata dopo la creazione dell'iteratore.");
+            }
+            if (!hasNext()) {
+                throw new NoSuchElementException();
+            }
+            return table[cursor++].getValue();
         }
     }
 
@@ -191,6 +264,7 @@ public class HashSetLinearProbing<E> extends AbstractSet<E> {
 
         public void markDeleted() {
             this.isDeleted = true;
+            this.value = null;
         }
     }
 }
