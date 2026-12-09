@@ -1,104 +1,324 @@
 package it.unicam.cs.asdl2526.tutorato.collections.sets.tree;
 
-import java.util.*;
+import java.util.AbstractSet;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.SortedSet;
 
 /**
- * Implementazione di un insieme (set) basato su un albero binario di ricerca.
- * Usa l'ordine naturale delle chiavi. Le chiavi con compareTo uguale a zero
- * sono considerate duplicate e add(null) solleva NullPointerException.
- * L'iteratore visita le chiavi in ordine crescente e supporta la rimozione.
+ * Insieme ordinato basato su un albero binario di ricerca non bilanciato.
+ * Ricerca, inserimento e rimozione richiedono tempo O(h), con h altezza dell'albero.
  *
- * Prima implementare ricerca, inserimento, rimozione e visita in-order.
- * Per rimuovere un nodo con due figli, usare il suo successore in-order.
- * Le operazioni collettive di AbstractSet si appoggiano a questi metodi.
- * Come seconda parte, implementare gli estremi e le viste previste da SortedSet.
- *
- * @param <E> il tipo degli elementi contenuti nell'insieme
+ * @param <E> il tipo delle chiavi, ordinate secondo il loro ordine naturale
  */
 public class BST<E extends Comparable<E>> extends AbstractSet<E> implements SortedSet<E> {
-    public BST() {
-        //TODO: implementare il costruttore
+    private static class Node<E> {
+        private E value;
+        private Node<E> left;
+        private Node<E> right;
+
+        private Node(E value) {
+            this.value = value;
+        }
     }
+
+    private Node<E> root;
+    private int size;
 
     @Override
     public int size() {
-        //TODO: implementare il metodo
-        return 0;
+        return size;
     }
 
-    @Override
-    public boolean isEmpty() {
-        //TODO: implementare il metodo
-        return false;
-    }
-
+    @SuppressWarnings("unchecked")
     @Override
     public boolean contains(Object o) {
-        //TODO: implementare il metodo
+        E value = (E) Objects.requireNonNull(o);
+        Node<E> node = root;
+        while (node != null) {
+            int comparison = value.compareTo(node.value);
+            if (comparison == 0) {
+                return true;
+            }
+            node = comparison < 0 ? node.left : node.right;
+        }
         return false;
     }
 
     @Override
-    public Iterator<E> iterator() {
-        //TODO: implementare il metodo
-        return null;
+    public boolean add(E value) {
+        Objects.requireNonNull(value);
+        Node<E> parent = null;
+        Node<E> node = root;
+        int comparison = 0;
+        while (node != null) {
+            comparison = value.compareTo(node.value);
+            if (comparison == 0) {
+                return false;
+            }
+            parent = node;
+            node = comparison < 0 ? node.left : node.right;
+        }
+
+        replaceChild(parent, new Node<>(value), comparison < 0);
+        size++;
+        return true;
     }
 
-    @Override
-    public boolean add(E e) {
-        //TODO: implementare il metodo
-        return false;
-    }
-
+    @SuppressWarnings("unchecked")
     @Override
     public boolean remove(Object o) {
-        //TODO: implementare il metodo
-        return false;
+        E value = (E) Objects.requireNonNull(o);
+        Node<E> parent = null;
+        Node<E> node = root;
+        while (node != null) {
+            int comparison = value.compareTo(node.value);
+            if (comparison == 0) {
+                break;
+            }
+            parent = node;
+            node = comparison < 0 ? node.left : node.right;
+        }
+        if (node == null) {
+            return false;
+        }
+
+        if (node.left != null && node.right != null) {
+            // Copia il successore in-order e scollegalo dalla sua posizione originale.
+            parent = node;
+            Node<E> successor = node.right;
+            while (successor.left != null) {
+                parent = successor;
+                successor = successor.left;
+            }
+            node.value = successor.value;
+            node = successor;
+        }
+        Node<E> replacement = node.left != null ? node.left : node.right;
+        replaceChild(parent, replacement, parent != null && parent.left == node);
+        size--;
+        return true;
+    }
+
+    private void replaceChild(Node<E> parent, Node<E> replacement, boolean onLeft) {
+        if (parent == null) {
+            root = replacement;
+        } else if (onLeft) {
+            parent.left = replacement;
+        } else {
+            parent.right = replacement;
+        }
     }
 
     @Override
     public void clear() {
-        //TODO: implementare il metodo
+        root = null;
+        size = 0;
     }
 
     @Override
-    public SortedSet<E> subSet(E fromElement, E toElement) {
-        // Vista collegata all'albero, con estremo inferiore incluso e superiore escluso.
-        //TODO: implementare il metodo
-        return null;
+    public Iterator<E> iterator() {
+        return iterator(null, null);
     }
 
-    @Override
-    public SortedSet<E> headSet(E toElement) {
-        // Vista collegata all'albero, con estremo superiore escluso.
-        //TODO: implementare il metodo
-        return null;
-    }
+    private Iterator<E> iterator(E lower, E upper) {
+        // La visita salva le chiavi: iterator.remove() pu? cos? modificare i nodi
+        // dell'albero senza invalidare la visita, anche nel caso con due figli.
+        List<E> values = new ArrayList<>();
+        Deque<Node<E>> stack = new ArrayDeque<>();
+        Node<E> node = root;
+        while (node != null || !stack.isEmpty()) {
+            while (node != null) {
+                if (lower != null && node.value.compareTo(lower) < 0) {
+                    node = node.right;
+                } else {
+                    stack.push(node);
+                    node = node.left;
+                }
+            }
+            if (stack.isEmpty()) {
+                break;
+            }
+            node = stack.pop();
+            if (upper != null && node.value.compareTo(upper) >= 0) {
+                break;
+            }
+            values.add(node.value);
+            node = node.right;
+        }
 
-    @Override
-    public SortedSet<E> tailSet(E fromElement) {
-        // Vista collegata all'albero, con estremo inferiore incluso.
-        //TODO: implementare il metodo
-        return null;
+        Iterator<E> ordered = values.iterator();
+        return new Iterator<E>() {
+            private E current;
+
+            @Override
+            public boolean hasNext() {
+                return ordered.hasNext();
+            }
+
+            @Override
+            public E next() {
+                current = ordered.next();
+                return current;
+            }
+
+            @Override
+            public void remove() {
+                if (current == null) {
+                    throw new IllegalStateException();
+                }
+                BST.this.remove(current);
+                current = null;
+            }
+        };
     }
 
     @Override
     public E first() {
-        // Se l'albero è vuoto, sollevare NoSuchElementException.
-        //TODO: implementare il metodo
-        return null;
+        if (root == null) {
+            throw new NoSuchElementException();
+        }
+        Node<E> node = root;
+        while (node.left != null) {
+            node = node.left;
+        }
+        return node.value;
     }
 
     @Override
     public E last() {
-        // Se l'albero è vuoto, sollevare NoSuchElementException.
-        //TODO: implementare il metodo
-        return null;
+        if (root == null) {
+            throw new NoSuchElementException();
+        }
+        Node<E> node = root;
+        while (node.right != null) {
+            node = node.right;
+        }
+        return node.value;
     }
 
     @Override
     public Comparator<? super E> comparator() {
-        return null; // SortedSet usa null per indicare l'ordine naturale.
+        return null;
     }
 
+    @Override
+    public SortedSet<E> subSet(E fromElement, E toElement) {
+        return new RangeView(Objects.requireNonNull(fromElement), Objects.requireNonNull(toElement));
+    }
+
+    @Override
+    public SortedSet<E> headSet(E toElement) {
+        return new RangeView(null, Objects.requireNonNull(toElement));
+    }
+
+    @Override
+    public SortedSet<E> tailSet(E fromElement) {
+        return new RangeView(Objects.requireNonNull(fromElement), null);
+    }
+
+    /** Vista sullo stesso albero, con limite inferiore incluso e superiore escluso. */
+    private class RangeView extends AbstractSet<E> implements SortedSet<E> {
+        private final E lower;
+        private final E upper;
+
+        private RangeView(E lower, E upper) {
+            if (lower != null && upper != null && lower.compareTo(upper) > 0) {
+                throw new IllegalArgumentException("Estremi invertiti");
+            }
+            this.lower = lower;
+            this.upper = upper;
+        }
+
+        private boolean inRange(E value, boolean allowUpper) {
+            Objects.requireNonNull(value);
+            if (lower != null && value.compareTo(lower) < 0) {
+                return false;
+            }
+            if (upper == null) {
+                return true;
+            }
+            int comparison = value.compareTo(upper);
+            return comparison < 0 || (allowUpper && comparison == 0);
+        }
+
+        private E checkEndpoint(E value, boolean exclusive) {
+            if (!inRange(value, exclusive)) {
+                throw new IllegalArgumentException("Estremo fuori dalla vista");
+            }
+            return value;
+        }
+
+        @Override
+        public boolean add(E value) {
+            return BST.this.add(checkEndpoint(value, false));
+        }
+
+        @SuppressWarnings("unchecked")
+        @Override
+        public boolean contains(Object o) {
+            return inRange((E) o, false) && BST.this.contains(o);
+        }
+
+        @SuppressWarnings("unchecked")
+        @Override
+        public boolean remove(Object o) {
+            return inRange((E) o, false) && BST.this.remove(o);
+        }
+
+        @Override
+        public int size() {
+            int count = 0;
+            for (E value : this) {
+                count++;
+            }
+            return count;
+        }
+
+        @Override
+        public Iterator<E> iterator() {
+            return BST.this.iterator(lower, upper);
+        }
+
+        @Override
+        public E first() {
+            return iterator().next();
+        }
+
+        @Override
+        public E last() {
+            Iterator<E> ordered = iterator();
+            E last = ordered.next();
+            while (ordered.hasNext()) {
+                last = ordered.next();
+            }
+            return last;
+        }
+
+        @Override
+        public Comparator<? super E> comparator() {
+            return BST.this.comparator();
+        }
+
+        @Override
+        public SortedSet<E> subSet(E fromElement, E toElement) {
+            return new RangeView(checkEndpoint(fromElement, false), checkEndpoint(toElement, true));
+        }
+
+        @Override
+        public SortedSet<E> headSet(E toElement) {
+            return new RangeView(lower, checkEndpoint(toElement, true));
+        }
+
+        @Override
+        public SortedSet<E> tailSet(E fromElement) {
+            return new RangeView(checkEndpoint(fromElement, false), upper);
+        }
+    }
 }

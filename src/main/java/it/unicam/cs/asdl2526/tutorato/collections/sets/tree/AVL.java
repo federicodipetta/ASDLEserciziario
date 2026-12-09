@@ -1,102 +1,133 @@
 package it.unicam.cs.asdl2526.tutorato.collections.sets.tree;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Questa classe rappresenta un albero AVL
- */
+/** Albero AVL di interi senza duplicati. */
 public class AVL {
-    /**
-     * Il nodo di un albero AVL
-     */
     protected class AVLNode {
         public AVLNode left, right;
         public int value;
         public int height;
+
         AVLNode(int value) {
             this.value = value;
             this.height = 1;
         }
     }
 
-    /**
-     * Restituisce l'altezza del nodo
-     * @param node il nodo di cui calcolare l'altezza
-     * @return l'altezza del nodo
-     */
-    protected static int getHeight(AVLNode node) {
-        if (node == null) return 0;
-        return node.height;
-    }
-
-    /**
-     * Restituisce il fattore di bilanciamento del nodo
-     * @param node il nodo di cui calcolare il fattore di bilanciamento
-     * @return il fattore di bilanciamento del nodo
-     */
-    protected static int getBalance (AVLNode node) {
-        if (node == null) return 0;
-        return getHeight(node.left) - getHeight(node.right);
-    }
-
-    /**
-     * La radice dell'albero AVL
-     * è protetta per permettere l'accesso ai test
-     */
     protected AVLNode root;
 
-    /**
-     * Aggiunge un valore all'albero AVL.
-     * Come tutte le aggiunte in un AVL, deve mantenere l'albero bilanciato. Questo
-     * Significa che ogni nodo deve avere fattore di bilanciamento -1, 0 o +1.
-     * In caso di sbilanciamento, deve eseguire le rotazioni necessarie.
-     * Se il bilanciamento è maggiore di 1 e il valore da aggiungere è minore del
-     * valore del figlio sinistro, si esegue una rotazione destra.
-     * Se il bilanciamento è minore di -1 e il valore da aggiungere è maggiore del
-     * valore del figlio destro, si esegue una rotazione sinistra.
-     * Se il bilanciamento è maggiore di 1 e il valore da aggiungere è maggiore del
-     * valore del figlio sinistro, si esegue una rotazione sinistra sul figlio sinistro
-     * seguita da una rotazione destra sul nodo.
-     * Se il bilanciamento è minore di -1 e il valore da aggiungere è minore del
-     * valore del figlio destro, si esegue una rotazione destra sul figlio destro
-     * seguita da una rotazione sinistra sul nodo.
-     * @param value il valore da aggiungere
-     * @return true se il valore è stato aggiunto, false se era già presente
-     */
+    protected static int getHeight(AVLNode node) {
+        return node == null ? 0 : node.height;
+    }
+
+    protected static int getBalance(AVLNode node) {
+        return node == null ? 0 : getHeight(node.left) - getHeight(node.right);
+    }
+
+    private static void updateHeight(AVLNode node) {
+        node.height = 1 + Math.max(getHeight(node.left), getHeight(node.right));
+    }
+
+    /** Aggiunge un valore in O(log n), restituendo false se ? gi? presente. */
     public boolean add(int value) {
-        // TODO: Implementare l'aggiunta
-        return false;
+        if (contains(value)) {
+            return false;
+        }
+        root = insert(root, value);
+        return true;
     }
 
-    /**
-     * Verifica se un valore è presente nell'albero AVL
-     * @param value il valore da cercare
-     * @return true se il valore è presente, false altrimenti
-     */
+    private AVLNode insert(AVLNode node, int value) {
+        if (node == null) {
+            return new AVLNode(value);
+        }
+        if (value < node.value) {
+            node.left = insert(node.left, value);
+        } else {
+            node.right = insert(node.right, value);
+        }
+        updateHeight(node);
+        return rebalance(node);
+    }
+
+    private AVLNode rebalance(AVLNode node) {
+        int balance = getBalance(node);
+        if (balance > 1) {
+            if (getBalance(node.left) < 0) {
+                node.left = rotateLeft(node.left);
+            }
+            return rotateRight(node);
+        }
+        if (balance < -1) {
+            if (getBalance(node.right) > 0) {
+                node.right = rotateRight(node.right);
+            }
+            return rotateLeft(node);
+        }
+        return node;
+    }
+
+    private AVLNode rotateLeft(AVLNode node) {
+        AVLNode newRoot = node.right;
+        node.right = newRoot.left;
+        newRoot.left = node;
+        // Aggiorna prima il nodo che ? sceso: ora ? un figlio della nuova radice.
+        updateHeight(node);
+        updateHeight(newRoot);
+        return newRoot;
+    }
+
+    private AVLNode rotateRight(AVLNode node) {
+        AVLNode newRoot = node.left;
+        node.left = newRoot.right;
+        newRoot.right = node;
+        updateHeight(node);
+        updateHeight(newRoot);
+        return newRoot;
+    }
+
     public boolean contains(int value) {
-        //TODO: Implementare la ricerca
+        AVLNode node = root;
+        while (node != null) {
+            if (value == node.value) {
+                return true;
+            }
+            node = value < node.value ? node.left : node.right;
+        }
         return false;
     }
 
-    /**
-     * Restituisce la lista dei valori dell'albero AVL in ordine crescente.
-     * La visita deve essere fatta visitando prima il sottoalbero sinistro,
-     * poi la radice, poi il sottoalbero destro (visita in-order).
-     */
+    /** Visita sinistra, nodo, destra e restituisce i valori in ordine crescente. */
     public List<Integer> InOrderVisit() {
-        //TODO: Implementare la visita DFS
-        return null;
+        List<Integer> values = new ArrayList<>();
+        visitInOrder(root, values);
+        return values;
     }
 
-    /**
-     * Restituisce la lista dei valori dell'albero AVL in visita post-order.
-     * Per ogni nodo si visita prima il sottoalbero sinistro, poi il sottoalbero
-     * destro e infine il nodo.
-     * @return la lista dei valori in visita post-order
-     */
+    private void visitInOrder(AVLNode node, List<Integer> values) {
+        if (node == null) {
+            return;
+        }
+        visitInOrder(node.left, values);
+        values.add(node.value);
+        visitInOrder(node.right, values);
+    }
+
+    /** Visita sinistra, destra, nodo. */
     public List<Integer> postOrder() {
-        //TODO: Implementare la visita post-order
-        return null;
+        List<Integer> values = new ArrayList<>();
+        visitPostOrder(root, values);
+        return values;
     }
 
+    private void visitPostOrder(AVLNode node, List<Integer> values) {
+        if (node == null) {
+            return;
+        }
+        visitPostOrder(node.left, values);
+        visitPostOrder(node.right, values);
+        values.add(node.value);
+    }
 }
