@@ -128,7 +128,7 @@ public class BST<E extends Comparable<E>> extends AbstractSet<E> implements Sort
     }
 
     private Iterator<E> iterator(E lower, E upper) {
-        // La visita salva le chiavi: iterator.remove() pu? cos? modificare i nodi
+        // La visita salva le chiavi: iterator.remove() puo' cosi' modificare i nodi
         // dell'albero senza invalidare la visita, anche nel caso con due figli.
         List<E> values = new ArrayList<>();
         Deque<Node<E>> stack = new ArrayDeque<>();
