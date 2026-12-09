@@ -2,7 +2,6 @@ package it.unicam.cs.asdl2526.tutorato.collections.sets.tree;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -92,5 +91,26 @@ public class AVLTest {
         assertEquals(20, tree.root.value);
         assertEquals(10, tree.root.left.value);
         assertEquals(30, tree.root.right.value);
+    }
+
+    @Test
+    void keepsHeightsAndBalanceCorrectAfterEachInsertion() {
+        AVL tree = new AVL();
+        for (int value = 1; value <= 32; value++) {
+            assertTrue(tree.add(value));
+            checkHeightAndBalance(tree.root);
+        }
+    }
+
+    private int checkHeightAndBalance(AVL.AVLNode node) {
+        if (node == null) {
+            return 0;
+        }
+        int leftHeight = checkHeightAndBalance(node.left);
+        int rightHeight = checkHeightAndBalance(node.right);
+        assertTrue(Math.abs(leftHeight - rightHeight) <= 1, "Nodo " + node.value);
+        int expectedHeight = 1 + Math.max(leftHeight, rightHeight);
+        assertEquals(expectedHeight, node.height, "Nodo " + node.value);
+        return expectedHeight;
     }
 }

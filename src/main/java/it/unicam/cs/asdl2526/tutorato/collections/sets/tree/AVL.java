@@ -79,9 +79,9 @@ public class AVL {
     }
 
     /**
-     * Restituisce la lista dei valori dell'albero AVL in ordine crescente
+     * Restituisce la lista dei valori dell'albero AVL in ordine crescente.
      * La visita deve essere fatta visitando prima il sottoalbero sinistro,
-     * poi la radice, poi il sottoalbero destro (visita in-order)
+     * poi la radice, poi il sottoalbero destro (visita in-order).
      */
     public List<Integer> InOrderVisit() {
         //TODO: Implementare la visita DFS
@@ -89,10 +89,10 @@ public class AVL {
     }
 
     /**
-     * Restituisce la lista dei valori dell'albero AVL in visita pre-order.
-     * QQuesto significa che per ogni nodo si visita prima la radice,
-     * poi il sottoalbero sinistro, poi il sottoalbero destro.
-      * @return la lista dei valori in visita pre-order
+     * Restituisce la lista dei valori dell'albero AVL in visita post-order.
+     * Per ogni nodo si visita prima il sottoalbero sinistro, poi il sottoalbero
+     * destro e infine il nodo.
+     * @return la lista dei valori in visita post-order
      */
     public List<Integer> postOrder() {
         //TODO: Implementare la visita post-order
