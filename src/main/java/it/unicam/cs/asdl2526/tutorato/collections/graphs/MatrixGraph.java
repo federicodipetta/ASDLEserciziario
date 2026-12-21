@@ -1,208 +1,206 @@
 package it.unicam.cs.asdl2526.tutorato.collections.graphs;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
- * Classe che implementa un grafo non orientato tramite matrice di adiacenza.
- * Non sono accettate etichette dei nodi null e non sono accettate etichette
- * duplicate nei nodi (che in quel caso sono lo stesso nodo).
+ * Grafo non orientato con cappi, senza archi paralleli. La posizione di
+ * ciascun nodo nella lista identifica la sua riga e la sua colonna.
+ * La ricerca per etichetta è lineare, l'accesso per indice è costante.
  *
- * I nodi sono indicizzati da 0 a nodeCoount() - 1 seguendo l'ordine del loro
- * inserimento (0 è l'indice del primo nodo inserito, 1 del secondo e così via)
- * e quindi in ogni istante la matrice di adiacenza ha dimensione nodeCount() *
- * nodeCount(). La matrice, sempre quadrata, deve quindi aumentare di dimensione
- * ad ogni inserimento di un nodo. Per questo non è rappresentata tramite array
- * ma tramite ArrayList.
+ * <p>La matrice è quadrata e simmetrica. Una cella nulla indica l'assenza
+ * dell'arco, le celle (i, j) e (j, i) condividono la stessa istanza.
+ * Un nuovo inserimento a estremi già collegati lascia invariato il peso.
  *
- * Gli oggetti GraphNode<L>, cioè i nodi, sono memorizzati in una mappa che
- * associa ad ogni nodo l'indice assegnato in fase di inserimento. Il dominio
- * della mappa rappresenta quindi l'insieme dei nodi.
+ * <p>I metodi che restituiscono insiemi ne creano di nuovi. I nodi e gli
+ * archi restituiti sono quelli interni, quindi le modifiche ai metadati
+ * dei nodi e ai pesi degli archi si riflettono nel grafo.
  *
- * Gli archi sono memorizzati nella matrice di adiacenza. A differenza della
- * rappresentazione standard con matrice di adiacenza, la posizione i,j della
- * matrice non contiene un flag di presenza, ma è null se i nodi i e j non sono
- * collegati da un arco e contiene un oggetto della classe GraphEdge<L> se lo
- * sono. Tale oggetto rappresenta l'arco. Un oggetto uguale (secondo equals) e
- * con lo stesso peso (se gli archi sono pesati) deve essere presente nella
- * posizione j, i della matrice.
- *
- * Questa classe non supporta i metodi di cancellazione di nodi e archi, ma
- * supporta tutti i metodi che usano indici, utilizzando l'indice assegnato a
- * ogni nodo in fase di inserimento.
- *
- * @author Luca Tesei, Federico Di Petta(template)
- *
- *
+ * @author Luca Tesei, Federico Di Petta (template)
  */
 public class MatrixGraph<L> extends Graph<L> {
-     /*
-      * Le seguenti variabili istanza sono protected al solo scopo di agevolare
-      * il JUnit testing
-      */
 
-     /*
-      * Insieme dei nodi e associazione di ogni nodo con il proprio indice nella
-      * matrice di adiacenza
-      */
-     protected List<L> nodesIndex;
+    protected final List<GraphNode<L>> nodesIndex = new ArrayList<>();
+    protected final ArrayList<ArrayList<GraphEdge<L>>> matrix = new ArrayList<>();
+    private int edgeCount;
 
-     /*
-      * Matrice di adiacenza, gli elementi sono null o oggetti della classe
-      * GraphEdge<L>. L'uso di ArrayList permette alla matrice di aumentare di
-      * dimensione gradualmente ad ogni inserimento di un nuovo nodo e di
-      * ridimensionarsi se un nodo viene cancellato.
-      */
-     protected ArrayList<ArrayList<GraphEdge<L>>> matrix;
+    @Override
+    public int nodeCount() {
+        return nodesIndex.size();
+    }
 
-     /**
-      * Crea un grafo vuoto.
-      */
-     public MatrixGraph() {
-          this.matrix = new ArrayList<ArrayList<GraphEdge<L>>>();
-          this.nodesIndex = new ArrayList<>();
-     }
+    @Override
+    public int edgeCount() {
+        return edgeCount;
+    }
 
-     @Override
-     public int nodeCount() {
-          // TODO implementare
-          return -1;
-     }
+    @Override
+    public void clear() {
+        nodesIndex.clear();
+        matrix.clear();
+        edgeCount = 0;
+    }
 
-     @Override
-     public int edgeCount() {
-          // TODO implementare
-          return -1;
-     }
+    @Override
+    public boolean isDirected() {
+        return false;
+    }
 
-     @Override
-     public void clear() {
-          // TODO implementare
-     }
+    private int findIndex(L label) {
+        Objects.requireNonNull(label, "Etichetta nulla");
+        for (int i = 0; i < nodeCount(); i++)
+            if (nodesIndex.get(i).getLabel().equals(label))
+                return i;
+        return -1;
+    }
 
-     @Override
-     public boolean isDirected() {
-          return false;
-     }
+    @Override
+    public boolean addNode(L label) {
+        if (findIndex(label) >= 0)
+            return false;
 
-     /*
-      * Gli indici dei nodi vanno assegnati nell'ordine di inserimento a partire
-      * da zero
-      */
-     @Override
-     public boolean addNode(L label) {
-          // TODO implementare
-          return false;
-     }
+        nodesIndex.add(new GraphNode<>(label));
+        for (List<GraphEdge<L>> row : matrix)
+            row.add(null);
 
+        ArrayList<GraphEdge<L>> newRow = new ArrayList<>(nodeCount());
+        for (int j = 0; j < nodeCount(); j++)
+            newRow.add(null);
+        matrix.add(newRow);
+        return true;
+    }
 
-     /*
-      * Gli indici dei nodi il cui valore sia maggiore dell'indice del nodo da
-      * cancellare devono essere decrementati di uno dopo la cancellazione del
-      * nodo
-      */
-     @Override
-     public void removeNode(L label) {
-          // TODO implementare
-     }
+    @Override
+    public void removeNode(L label) {
+        removeNode(getNodeIndexOf(label));
+    }
 
-     @Override
-     public void removeNode(int i) {
-          // TODO implementare
-     }
+    @Override
+    public void removeNode(int i) {
+        // La riga rimossa contiene ogni arco incidente una volta, anche il cappio.
+        for (GraphEdge<L> edge : matrix.remove(i))
+            if (edge != null)
+                edgeCount--;
+        for (List<GraphEdge<L>> row : matrix)
+            row.remove(i);
+        nodesIndex.remove(i);
+    }
 
-     @Override
-     public GraphNode<L> getNode(L label) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public GraphNode<L> getNode(L label) {
+        int i = findIndex(label);
+        return i < 0 ? null : getNode(i);
+    }
 
-     @Override
-     public GraphNode<L> getNode(int i) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public GraphNode<L> getNode(int i) {
+        return nodesIndex.get(i);
+    }
 
-     @Override
-     public int getNodeIndexOf(L label) {
-          // TODO implementare
-          return -1;
-     }
+    @Override
+    public int getNodeIndexOf(L label) {
+        int i = findIndex(label);
+        if (i < 0)
+            throw new IllegalArgumentException("Nodo assente: " + label);
+        return i;
+    }
 
-     @Override
-     public Set<GraphNode<L>> getNodes() {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public Set<GraphNode<L>> getNodes() {
+        return new HashSet<>(nodesIndex);
+    }
 
-     @Override
-     public boolean addEdge(L label1, L label2) {
-          // TODO implementare
-          return false;
-     }
+    @Override
+    public boolean addEdge(L label1, L label2) {
+        return addWeightedEdge(label1, label2, Double.NaN);
+    }
 
-     @Override
-     public boolean addWeightedEdge(L label1, L label2, double weight) {
-          // TODO implementare
-          return false;
-     }
+    @Override
+    public boolean addWeightedEdge(L label1, L label2, double weight) {
+        Objects.requireNonNull(label2, "Etichetta nulla");
+        return addWeightedEdge(getNodeIndexOf(label1), getNodeIndexOf(label2), weight);
+    }
 
-     @Override
-     public boolean addEdge(int i, int j) {
-          // TODO implementare
-          return false;
-     }
+    @Override
+    public boolean addEdge(int i, int j) {
+        return addWeightedEdge(i, j, Double.NaN);
+    }
 
-     @Override
-     public boolean addWeightedEdge(int i, int j, double weight) {
-          // TODO implementare
-          return false;
-     }
+    @Override
+    public boolean addWeightedEdge(int i, int j, double weight) {
+        if (getEdge(i, j) != null)
+            return false;
+        GraphEdge<L> edge = new GraphEdge<>(getNode(i), getNode(j), false, weight);
+        matrix.get(i).set(j, edge);
+        matrix.get(j).set(i, edge);
+        edgeCount++;
+        return true;
+    }
 
-     @Override
-     public void removeEdge(int i, int j) {
-          // TODO implementare
-     }
+    @Override
+    public void removeEdge(int i, int j) {
+        if (getEdge(i, j) == null)
+            throw new IllegalArgumentException("Arco assente");
+        matrix.get(i).set(j, null);
+        matrix.get(j).set(i, null);
+        edgeCount--;
+    }
 
-     @Override
-     public GraphEdge<L> getEdge(L label1, L label2) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public GraphEdge<L> getEdge(L label1, L label2) {
+        Objects.requireNonNull(label2, "Etichetta nulla");
+        return getEdge(getNodeIndexOf(label1), getNodeIndexOf(label2));
+    }
 
-     @Override
-     public GraphEdge<L> getEdge(int i, int j) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public GraphEdge<L> getEdge(int i, int j) {
+        return matrix.get(i).get(j);
+    }
 
-     @Override
-     public Set<GraphNode<L>> getAdjacentNodesOf(L label) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public Set<GraphNode<L>> getAdjacentNodesOf(L label) {
+        return getAdjacentNodesOf(getNodeIndexOf(label));
+    }
 
-     @Override
-     public Set<GraphNode<L>> getAdjacentNodesOf(int i) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public Set<GraphNode<L>> getAdjacentNodesOf(int i) {
+        List<GraphEdge<L>> row = matrix.get(i);
+        Set<GraphNode<L>> adjacent = new HashSet<>();
+        for (int j = 0; j < row.size(); j++)
+            if (row.get(j) != null)
+                adjacent.add(getNode(j));
+        return adjacent;
+    }
 
+    @Override
+    public Set<GraphEdge<L>> getEdgesOf(int i) {
+        Set<GraphEdge<L>> edges = new HashSet<>();
+        for (GraphEdge<L> edge : matrix.get(i))
+            if (edge != null)
+                edges.add(edge);
+        return edges;
+    }
 
-     @Override
-     public Set<GraphEdge<L>> getEdgesOf(int i) {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public Set<GraphEdge<L>> getEdges() {
+        Set<GraphEdge<L>> edges = new HashSet<>();
+        // Basta il triangolo superiore, diagonale compresa.
+        for (int i = 0; i < nodeCount(); i++) {
+            for (int j = i; j < nodeCount(); j++) {
+                GraphEdge<L> edge = getEdge(i, j);
+                if (edge != null)
+                    edges.add(edge);
+            }
+        }
+        return edges;
+    }
 
-     @Override
-     public Set<GraphEdge<L>> getIngoingEdgesOf(int i) {
-          throw new UnsupportedOperationException(
-                  "Operazione non supportata in un grafo non orientato");
-     }
-
-     @Override
-     public Set<GraphEdge<L>> getEdges() {
-          // TODO implementare
-          return null;
-     }
+    @Override
+    public Set<GraphEdge<L>> getIngoingEdgesOf(int i) {
+        throw new UnsupportedOperationException(
+                "Operazione non supportata in un grafo non orientato");
+    }
 }
