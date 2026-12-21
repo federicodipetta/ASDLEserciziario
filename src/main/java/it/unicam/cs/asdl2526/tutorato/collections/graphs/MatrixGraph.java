@@ -7,16 +7,16 @@ import java.util.*;
  * Non sono accettate etichette dei nodi null e non sono accettate etichette
  * duplicate nei nodi (che in quel caso sono lo stesso nodo).
  *
- * I nodi sono indicizzati da 0 a nodeCoount() - 1 seguendo l'ordine del loro
+ * I nodi sono indicizzati da 0 a nodeCount() - 1 seguendo l'ordine del loro
  * inserimento (0 è l'indice del primo nodo inserito, 1 del secondo e così via)
  * e quindi in ogni istante la matrice di adiacenza ha dimensione nodeCount() *
  * nodeCount(). La matrice, sempre quadrata, deve quindi aumentare di dimensione
  * ad ogni inserimento di un nodo. Per questo non è rappresentata tramite array
  * ma tramite ArrayList.
  *
- * Gli oggetti GraphNode<L>, cioè i nodi, sono memorizzati in una mappa che
- * associa ad ogni nodo l'indice assegnato in fase di inserimento. Il dominio
- * della mappa rappresenta quindi l'insieme dei nodi.
+ * La ricerca per etichetta e quella per indice devono restituire la stessa
+ * istanza di GraphNode, in modo da conservare le modifiche al suo stato.
+ * Si possono adattare i campi della traccia per garantire questa proprietà.
  *
  * Gli archi sono memorizzati nella matrice di adiacenza. A differenza della
  * rappresentazione standard con matrice di adiacenza, la posizione i,j della
@@ -26,9 +26,10 @@ import java.util.*;
  * con lo stesso peso (se gli archi sono pesati) deve essere presente nella
  * posizione j, i della matrice.
  *
- * Questa classe non supporta i metodi di cancellazione di nodi e archi, ma
- * supporta tutti i metodi che usano indici, utilizzando l'indice assegnato a
- * ogni nodo in fase di inserimento.
+ * Sono ammessi i cappi. Inserire un arco già presente, anche con peso
+ * diverso, restituisce false e lascia invariato il grafo. Sono supportate
+ * le rimozioni di nodi e archi. Dopo la rimozione di un nodo gli indici
+ * dei nodi rimasti devono essere consecutivi e conservarne l'ordine.
  *
  * @author Luca Tesei, Federico Di Petta(template)
  *
