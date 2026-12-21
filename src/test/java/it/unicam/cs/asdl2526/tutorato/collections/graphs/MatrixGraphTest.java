@@ -60,10 +60,10 @@ class MatrixGraphTest {
         assertTrue(g.size() == 4);
         g.addEdge("ns", "nx");
         assertTrue(g.size() == 5);
-        g.addEdge("ns", "nx");
-        assertTrue(g.size() == 6);
-        g.addEdge("ns", "nx");
-        assertTrue(g.size() == 6);
+        assertTrue(g.addEdge("nu", "nx"));
+        assertEquals(6, g.size());
+        assertFalse(g.addEdge("nx", "nu"));
+        assertEquals(6, g.size());
         g.clear();
         assertTrue(g.size() == 0);
     }
@@ -177,8 +177,8 @@ class MatrixGraphTest {
         g.addNode("ns");
         assertTrue(g.getNode("ns") != null);
         g.addNode("a");
-        GraphNode<String> na = g.getNode("na");
-        assertTrue(na != null);
+        GraphNode<String> na = g.getNode("a");
+        assertNotNull(na);
         na.setColor(GraphNode.COLOR_BLACK);
         assertTrue(g.getNode("a").getColor() == GraphNode.COLOR_BLACK);
         assertFalse(g.addNode("a"));
@@ -190,14 +190,12 @@ class MatrixGraphTest {
     final void testGetNodeInt() {
         Graph<String> g = new MatrixGraph<String>();
         assertThrows(IndexOutOfBoundsException.class, () -> g.getNode(0));
-        GraphNode<String> ns = new GraphNode<String>("s");
-        ns.setColor(1);
         g.addNode("s");
+        GraphNode<String> ns = g.getNode("s");
+        ns.setColor(GraphNode.COLOR_GREY);
         assertThrows(IndexOutOfBoundsException.class, () -> g.getNode(1));
-        GraphNode<String> nsTest = new GraphNode<String>("s");
-        assertTrue(nsTest.equals(g.getNode(0)));
-        assertTrue(g.getNode(0).getColor() == 1);
-        GraphNode<String> nu = new GraphNode<String>("u");
+        assertSame(ns, g.getNode(0));
+        assertEquals(GraphNode.COLOR_GREY, g.getNode(0).getColor());
         g.addNode("u");
         assertThrows(IndexOutOfBoundsException.class, () -> g.getNode(2));
         GraphNode<String> nuTest = new GraphNode<String>("u");
@@ -249,8 +247,9 @@ class MatrixGraphTest {
         testNodes.add(nsTest);
         assertTrue(nodes.equals(testNodes));
         g.addNode("n");
+        testNodes.add(new GraphNode<>("n"));
         nodes = g.getNodes();
-        assertTrue(nodes.equals(testNodes));
+        assertEquals(testNodes, nodes);
     }
 
     @Test
@@ -282,19 +281,17 @@ class MatrixGraphTest {
     @Test
     final void testRemoveEdge() {
         Graph<String> g = new MatrixGraph<String>();
-        GraphNode<String> ns = new GraphNode<String>("s");
-        assertThrows(NullPointerException.class,
-                () -> g.removeEdge(1, 2));
-        assertThrows(NullPointerException.class,
-                () -> g.removeEdge(1, 2));
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> g.removeEdge(0, 0));
         g.addNode("s");
         g.addNode("a");
-        g.addEdge("s", "a");
-        GraphNode<String> nt = new GraphNode<String>("t");
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> g.removeEdge(0, 2));
         assertThrows(IllegalArgumentException.class,
                 () -> g.removeEdge(0, 1));
         assertThrows(IllegalArgumentException.class,
                 () -> g.removeEdge(1, 0));
+        g.addEdge("s", "a");
         g.addNode("t");
         assertThrows(IllegalArgumentException.class,
                 () -> g.removeEdge(0, 2));
@@ -306,6 +303,8 @@ class MatrixGraphTest {
         assertTrue(g.getEdge("a", "s") == null);
         assertTrue(g.getEdge("s", "a") == null);
         assertTrue(g.getEdge("s", "t") != null);
+        assertEquals(1, g.edgeCount());
+        assertThrows(IllegalArgumentException.class, () -> g.removeEdge(0, 1));
     }
 
     @Test
@@ -383,22 +382,58 @@ class MatrixGraphTest {
         adjNodes.add(new GraphNode<String>("p"));
         assertTrue(g.getAdjacentNodesOf("u").equals(adjNodes));
         g.addNode("r");
-        int uIndex = g.getNodeIndexOf("r");
+        int uIndex = g.getNodeIndexOf("u");
         int qIndex = g.getNodeIndexOf("q");
         int pIndex = g.getNodeIndexOf("p");
         g.removeEdge(uIndex, pIndex);
         g.removeEdge(uIndex, qIndex);
+        adjNodes.remove(new GraphNode<>("p"));
+        adjNodes.remove(new GraphNode<>("q"));
+        assertEquals(adjNodes, g.getAdjacentNodesOf("u"));
         g.addEdge("r", "q");
         g.addEdge("p", "r");
         g.addEdge("r", "r");
-        adjNodes.remove(nsTest);
-        adjNodes.remove(nxTest);
+        adjNodes.clear();
+        adjNodes.add(new GraphNode<>("p"));
+        adjNodes.add(new GraphNode<>("q"));
         adjNodes.add(new GraphNode<String>("r"));
         int i = g.getNodeIndexOf("r");
         assertEquals(g.getAdjacentNodesOf(i), adjNodes);
         adjNodes.remove(new GraphNode<String>("r"));
         g.removeEdge(i, i);
         assertEquals(g.getAdjacentNodesOf(i), adjNodes);
+    }
+
+    @Test
+    final void testCappioECompattazione() {
+        Graph<String> g = new MatrixGraph<>();
+        g.addNode("A");
+        g.addNode("B");
+        g.addNode("C");
+        g.addNode("D");
+        g.addEdge("A", "B");
+        g.addEdge("A", "C");
+        g.addEdge("B", "D");
+        g.addWeightedEdge("C", "D", 0.0);
+        assertTrue(g.addEdge("C", "C"));
+        assertFalse(g.addEdge("C", "C"));
+        assertEquals(5, g.edgeCount());
+        assertEquals(5, g.getEdges().size());
+
+        GraphNode<String> c = g.getNode("C");
+        g.removeNode("B");
+        assertSame(c, g.getNode(1));
+        assertEquals(3, g.edgeCount());
+        assertEquals(3, g.getEdges().size());
+        assertTrue(g.getAdjacentNodesOf(1).contains(c));
+        assertFalse(g.getEdge(1, 1).hasWeight());
+        assertTrue(g.getEdge(2, 1).hasWeight());
+        assertEquals(0.0, g.getEdge(2, 1).getWeight());
+
+        g.removeNode(1);
+        assertEquals(0, g.edgeCount());
+        assertTrue(g.getEdges().isEmpty());
+        assertEquals(2, g.size());
     }
 
     @Test
